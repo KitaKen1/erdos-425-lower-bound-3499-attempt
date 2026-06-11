@@ -1,0 +1,112 @@
+  -- tail: t = 0.000541268,  t^2 <= 8*m
+  have htail : (0.000541268 : ℝ) ≤ layeredTail 2.198e-8 15190000 := by
+    apply tail_lower (by norm_num) (by norm_num)
+    norm_num
+  -- band_0: lambda = 0.586105808, s = 0.000406322
+  have hlog0 : (0.586105808 : ℝ) ≤ Real.log ((15190000 : ℝ) * 1.183e-7) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ0 : (((1.183e-7 : ℝ) - 2.198e-8) * (1/1.183e-7 - 3076000) + 0.586105808 - 2.198e-8 * (15190000 - 1/1.183e-7) : ℝ) ≤ bandJmid 2.198e-8 1.183e-7 3076000 15190000 := bandJmid_lower hlog0
+  have hG0 : (0.000406322 : ℝ) * (((1.183e-7 : ℝ) - 2.198e-8) ^ 2 + 2 * (((1.183e-7 : ℝ) - 2.198e-8) * (1/1.183e-7 - 3076000) + 0.586105808 - 2.198e-8 * (15190000 - 1/1.183e-7))) ≤
+      bandG 2.198e-8 1.183e-7 3076000 15190000 (bandJmid 2.198e-8 1.183e-7 3076000 15190000) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ0 (by norm_num)
+  -- band_1: lambda = 0.529603961, s = 0.000915506
+  have hlog1 : (0.529603961 : ℝ) ≤ Real.log ((3076000 : ℝ) * 5.521e-7) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ1 : (((5.521e-7 : ℝ) - 1.183e-7) * (1/5.521e-7 - 689800) + 0.529603961 - 1.183e-7 * (3076000 - 1/5.521e-7) : ℝ) ≤ bandJmid 1.183e-7 5.521e-7 689800 3076000 := bandJmid_lower hlog1
+  have hG1 : (0.000915506 : ℝ) * (((5.521e-7 : ℝ) - 1.183e-7) ^ 2 + 2 * (((5.521e-7 : ℝ) - 1.183e-7) * (1/5.521e-7 - 689800) + 0.529603961 - 1.183e-7 * (3076000 - 1/5.521e-7))) ≤
+      bandG 1.183e-7 5.521e-7 689800 3076000 (bandJmid 1.183e-7 5.521e-7 689800 3076000) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ1 (by norm_num)
+  -- band_2: lambda = 0.502029652, s = 0.001947723
+  have hlog2 : (0.502029652 : ℝ) ≤ Real.log ((689800 : ℝ) * 2.395e-6) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ2 : (((2.395e-6 : ℝ) - 5.521e-7) * (1/2.395e-6 - 162600) + 0.502029652 - 5.521e-7 * (689800 - 1/2.395e-6) : ℝ) ≤ bandJmid 5.521e-7 2.395e-6 162600 689800 := bandJmid_lower hlog2
+  have hG2 : (0.001947723 : ℝ) * (((2.395e-6 : ℝ) - 5.521e-7) ^ 2 + 2 * (((2.395e-6 : ℝ) - 5.521e-7) * (1/2.395e-6 - 162600) + 0.502029652 - 5.521e-7 * (689800 - 1/2.395e-6))) ≤
+      bandG 5.521e-7 2.395e-6 162600 689800 (bandJmid 5.521e-7 2.395e-6 162600 689800) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ2 (by norm_num)
+  -- band_3: lambda = 0.488121013, s = 0.004027317
+  have hlog3 : (0.488121013 : ℝ) ≤ Real.log ((162600 : ℝ) * 1.002e-5) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ3 : (((1.002e-5 : ℝ) - 2.395e-6) * (1/1.002e-5 - 39290) + 0.488121013 - 2.395e-6 * (162600 - 1/1.002e-5) : ℝ) ≤ bandJmid 2.395e-6 1.002e-5 39290 162600 := bandJmid_lower hlog3
+  have hG3 : (0.004027317 : ℝ) * (((1.002e-5 : ℝ) - 2.395e-6) ^ 2 + 2 * (((1.002e-5 : ℝ) - 2.395e-6) * (1/1.002e-5 - 39290) + 0.488121013 - 2.395e-6 * (162600 - 1/1.002e-5))) ≤
+      bandG 2.395e-6 1.002e-5 39290 162600 (bandJmid 2.395e-6 1.002e-5 39290 162600) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ3 (by norm_num)
+  -- band_4: lambda = 0.48165301, s = 0.008208725
+  have hlog4 : (0.48165301 : ℝ) ≤ Real.log ((39290 : ℝ) * 4.120e-5) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ4 : (((4.120e-5 : ℝ) - 1.002e-5) * (1/4.120e-5 - 9609) + 0.48165301 - 1.002e-5 * (39290 - 1/4.120e-5) : ℝ) ≤ bandJmid 1.002e-5 4.120e-5 9609 39290 := bandJmid_lower hlog4
+  have hG4 : (0.008208725 : ℝ) * (((4.120e-5 : ℝ) - 1.002e-5) ^ 2 + 2 * (((4.120e-5 : ℝ) - 1.002e-5) * (1/4.120e-5 - 9609) + 0.48165301 - 1.002e-5 * (39290 - 1/4.120e-5))) ≤
+      bandG 1.002e-5 4.120e-5 9609 39290 (bandJmid 1.002e-5 4.120e-5 9609 39290) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ4 (by norm_num)
+  -- band_5: lambda = 0.478313444, s = 0.016615972
+  have hlog5 : (0.478313444 : ℝ) ≤ Real.log ((9609 : ℝ) * 1.679e-4) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ5 : (((1.679e-4 : ℝ) - 4.120e-5) * (1/1.679e-4 - 2365) + 0.478313444 - 4.120e-5 * (9609 - 1/1.679e-4) : ℝ) ≤ bandJmid 4.120e-5 1.679e-4 2365 9609 := bandJmid_lower hlog5
+  have hG5 : (0.016615972 : ℝ) * (((1.679e-4 : ℝ) - 4.120e-5) ^ 2 + 2 * (((1.679e-4 : ℝ) - 4.120e-5) * (1/1.679e-4 - 2365) + 0.478313444 - 4.120e-5 * (9609 - 1/1.679e-4))) ≤
+      bandG 4.120e-5 1.679e-4 2365 9609 (bandJmid 4.120e-5 1.679e-4 2365 9609) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ5 (by norm_num)
+  -- band_6: lambda = 0.476731881, s = 0.033506897
+  have hlog6 : (0.476731881 : ℝ) ≤ Real.log ((2365 : ℝ) * 6.811e-4) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ6 : (((6.811e-4 : ℝ) - 1.679e-4) * (1/6.811e-4 - 583.6) + 0.476731881 - 1.679e-4 * (2365 - 1/6.811e-4) : ℝ) ≤ bandJmid 1.679e-4 6.811e-4 583.6 2365 := bandJmid_lower hlog6
+  have hG6 : (0.033506897 : ℝ) * (((6.811e-4 : ℝ) - 1.679e-4) ^ 2 + 2 * (((6.811e-4 : ℝ) - 1.679e-4) * (1/6.811e-4 - 583.6) + 0.476731881 - 1.679e-4 * (2365 - 1/6.811e-4))) ≤
+      bandG 1.679e-4 6.811e-4 583.6 2365 (bandJmid 1.679e-4 6.811e-4 583.6 2365) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ6 (by norm_num)
+  -- band_7: lambda = 0.475603669, s = 0.06747352
+  have hlog7 : (0.475603669 : ℝ) ≤ Real.log ((583.6 : ℝ) * 2.757e-3) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ7 : (((2.757e-3 : ℝ) - 6.811e-4) * (1/2.757e-3 - 144.3) + 0.475603669 - 6.811e-4 * (583.6 - 1/2.757e-3) : ℝ) ≤ bandJmid 6.811e-4 2.757e-3 144.3 583.6 := bandJmid_lower hlog7
+  have hG7 : (0.06747352 : ℝ) * (((2.757e-3 : ℝ) - 6.811e-4) ^ 2 + 2 * (((2.757e-3 : ℝ) - 6.811e-4) * (1/2.757e-3 - 144.3) + 0.475603669 - 6.811e-4 * (583.6 - 1/2.757e-3))) ≤
+      bandG 6.811e-4 2.757e-3 144.3 583.6 (bandJmid 6.811e-4 2.757e-3 144.3 583.6) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ7 (by norm_num)
+  -- band_8: lambda = 0.475578684, s = 0.135694833
+  have hlog8 : (0.475578684 : ℝ) ≤ Real.log ((144.3 : ℝ) * 1.115e-2) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ8 : (((1.115e-2 : ℝ) - 2.757e-3) * (1/1.115e-2 - 35.69) + 0.475578684 - 2.757e-3 * (144.3 - 1/1.115e-2) : ℝ) ≤ bandJmid 2.757e-3 1.115e-2 35.69 144.3 := bandJmid_lower hlog8
+  have hG8 : (0.135694833 : ℝ) * (((1.115e-2 : ℝ) - 2.757e-3) ^ 2 + 2 * (((1.115e-2 : ℝ) - 2.757e-3) * (1/1.115e-2 - 35.69) + 0.475578684 - 2.757e-3 * (144.3 - 1/1.115e-2))) ≤
+      bandG 2.757e-3 1.115e-2 35.69 144.3 (bandJmid 2.757e-3 1.115e-2 35.69 144.3) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ8 (by norm_num)
+  -- band_9: lambda = 0.47577575, s = 0.272742228
+  have hlog9 : (0.47577575 : ℝ) ≤ Real.log ((35.69 : ℝ) * 4.509e-2) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ9 : (((4.509e-2 : ℝ) - 1.115e-2) * (1/4.509e-2 - 8.838) + 0.47577575 - 1.115e-2 * (35.69 - 1/4.509e-2) : ℝ) ≤ bandJmid 1.115e-2 4.509e-2 8.838 35.69 := bandJmid_lower hlog9
+  have hG9 : (0.272742228 : ℝ) * (((4.509e-2 : ℝ) - 1.115e-2) ^ 2 + 2 * (((4.509e-2 : ℝ) - 1.115e-2) * (1/4.509e-2 - 8.838) + 0.47577575 - 1.115e-2 * (35.69 - 1/4.509e-2))) ≤
+      bandG 1.115e-2 4.509e-2 8.838 35.69 (bandJmid 1.115e-2 4.509e-2 8.838 35.69) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ9 (by norm_num)
+  -- band_10: lambda = 0.484609319, s = 0.544104995
+  have hlog10 : (0.484609319 : ℝ) ≤ Real.log ((8.838 : ℝ) * 1.837e-1) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ10 : (((1.837e-1 : ℝ) - 4.509e-2) * (1/1.837e-1 - 2.221) + 0.484609319 - 4.509e-2 * (8.838 - 1/1.837e-1) : ℝ) ≤ bandJmid 4.509e-2 1.837e-1 2.221 8.838 := bandJmid_lower hlog10
+  have hG10 : (0.544104995 : ℝ) * (((1.837e-1 : ℝ) - 4.509e-2) ^ 2 + 2 * (((1.837e-1 : ℝ) - 4.509e-2) * (1/1.837e-1 - 2.221) + 0.484609319 - 4.509e-2 * (8.838 - 1/1.837e-1))) ≤
+      bandG 4.509e-2 1.837e-1 2.221 8.838 (bandJmid 4.509e-2 1.837e-1 2.221 8.838) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ10 (by norm_num)
+  -- band_11: lambda = 0.797957544, s = 0.990803438
+  have hlog11 : (0.797957544 : ℝ) ≤ Real.log ((2.221 : ℝ) / 1) := by
+    apply le_log_of_taylor (by norm_num) (by norm_num) (by norm_num)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.factorial]
+  have hJ11 : ((0.797957544 : ℝ) - 1.837e-1 * (2.221 - 1) : ℝ) ≤ bandJtop 1.837e-1 1 1 2.221 := bandJtop_lower hlog11
+  have hG11 : (0.990803438 : ℝ) * (((1 : ℝ) - 1.837e-1) ^ 2 + 2 * ((0.797957544 : ℝ) - 1.837e-1 * (2.221 - 1))) ≤
+      bandG 1.837e-1 1 1 2.221 (bandJtop 1.837e-1 1 1 2.221) :=
+    bandG_lower (by norm_num) (by norm_num) (by norm_num) hJ11 (by norm_num)

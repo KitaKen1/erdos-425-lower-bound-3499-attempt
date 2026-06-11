@@ -1,459 +1,162 @@
-# Attempt Report: A 3.499 Lower Coefficient for Erdős Problem #425
+# Erdős #425: lower bound F(n) ≥ π(n) + (3.499 − o(1)) n^(3/4)/(log n)^(3/2), verified in Lean 4 assuming only PNT
 
-Erdős problem #425 asks for the coefficient $c$ of the correction term after the main term $\pi(n)$ in [Reference 1]
+[Erdős problem #425](https://www.erdosproblems.com/425): let $F(n)$ be the maximum size of a set $A \subseteq \{1,\dots,n\}$ whose pair products $ab$ ($a < b$) are all distinct. Erdős showed $F(n) = \pi(n) + \Theta\bigl(n^{3/4}(\log n)^{-3/2}\bigr)$ and asked for the constant; the bounds discussed in the [forum thread](https://www.erdosproblems.com/forum/thread/425) so far are $2.95$ and $13.1$.
 
-```math
-F(n)
-=
-\pi(n)
-+
-(c+o(1))n^{3/4}(\log n)^{-3/2}.
-```
+This repository raises the lower bound to $3.499$, with the proof machine-checked in Lean 4. The single hypothesis is the prime number theorem; everything else is proven:
 
-This repository contains an attempt report claiming the following lower-bound improvement:
+> **Theorem** (`erdosF_lower_3499_PNT`).
+> Assume the prime number theorem. Then for every $c < 3.499$ and all sufficiently large $n$,
+> ```math
+> F(n) \;\ge\; \pi(n) + c\,\frac{n^{3/4}}{(\log n)^{3/2}}.
+> ```
 
-```math
-F(n)
-\ge
-\pi(n)
-+
-(3.499-o(1))
-\frac{n^{3/4}}{(\log n)^{3/2}}.
-```
+You can check this proof in Lean4Web, no installation needed: **[click here](https://live.lean-lang.org/#url=https%3A%2F%2Fraw.githubusercontent.com%2FKitaKen1%2Ferdos-425-lower-bound-3499-attempt%2Fmain%2Flean4web%2Ferdos425.lean)** (PNT is a named hypothesis; everything else is verified on the spot, ending with the axiom audit).
 
-This is intended to improve the forum-discussed lower coefficient $c$ from $2.95$ to $3.499-o(1)$.
+- **Assumed:** the prime number theorem, nothing else. It is stated as a `Prop` and taken as a hypothesis of the theorem — the same convention as the thread's formalized bounds (the $2.95$ lower bound also assumes PNT; the $13.1$ upper bound assumes Dusart/Buchstab-type inputs).
+- **Checked:** everything else, ~5,400 lines. No `axiom` declarations, no `sorry`; `#print axioms` reports only mathlib's standard `[propext, Classical.choice, Quot.sound]`. (Locally: `lake build`.)
+- **Not claimed:** the endpoint $c = 3.499\ldots$ itself, optimality of the construction, anything about the upper bound, or a proof of PNT.
 
 The contribution of this repository is twofold:
 
-1. We propose a mathematical construction: a 12-band polarity-cascade $C_4$-free semiprime construction, together with a small terminal layered tail.
-2. We compute this construction with an interval-arithmetic certificate, obtaining $C_{12}>3.499017788\ldots$, hence the advertised lower coefficient can be taken as $c\lt3.499$, equivalently $(3.499-o(1))$.
+1. **A construction proof of the $3.499$ lower bound** — a band polarity-cascade refinement of the layered projective-plane construction from the discussion thread. It escapes the rectangular ansatz, whose optimum $\Lambda \approx 2.951$ is provably sharp (see *Comparison with prior work* and *Contribution 1* below).
+2. **A machine-checked verification of that proof** — the entire argument formalized in Lean 4 + mathlib, with the prime number theorem as the single hypothesis. You can check it in Lean4Web: **[click here](https://live.lean-lang.org/#url=https%3A%2F%2Fraw.githubusercontent.com%2FKitaKen1%2Ferdos-425-lower-bound-3499-attempt%2Fmain%2Flean4web%2Ferdos425.lean)** (see *Contribution 2* below).
 
-The draft concerns the lower bound only. It does not address known upper bounds.
+The statement in Lean ([`PNTPairs.lean`](lean/Erdos425/PNTPairs.lean); `erdosF` is the extremal function of #425, defined directly):
 
-## Background: Updating the Lower Coefficient
+```lean
+def PrimeNumberTheorem : Prop :=
+  Tendsto (fun x : ℝ => (Nat.primeCounting ⌊x⌋₊ : ℝ) / (x / Real.log x)) atTop (𝓝 1)
 
-For context, Woett's post at 17:01 on 17 May 2026 in the discussion thread displayed the bound [Reference 2]
+theorem erdosF_lower_3499_PNT (hPNT : PrimeNumberTheorem) {c : ℝ} (hc : c < 3.499) :
+    ∀ᶠ n : ℕ in atTop,
+      (Nat.primeCounting n : ℝ)
+        + c * ((n : ℝ) ^ ((3 : ℝ) / 4) / Real.log n ^ ((3 : ℝ) / 2))
+        ≤ (erdosF n : ℝ)
+```
+
+---
+
+## Comparison with prior work
+
+The best prior lower bound — $c \approx 2.95$ (Woett, in the [discussion thread](https://www.erdosproblems.com/forum/thread/425), building on Erdős's 1938 construction) — is a layered construction: primes near $\sqrt n$ split into size layers, and a projective-plane incidence block inserted per layer pair. This work keeps that architecture and upgrades each piece one notch:
+
+| Piece | Prior work ($2.95$) | This work ($3.499$) |
+|---|---|---|
+| **Collision avoidance** | $C_4$-free graphs from projective planes — a product collision $(pq)(rs)=(ps)(rq)$ is a $C_4$ | same, unchanged |
+| **Graph per layer** | bipartite point–line incidence block | **polarity graph** $ER_q$, non-bipartite, on the *union* of the layer's lower and upper prime windows — so lower–lower semiprimes $pp' \le n$ (the $P^2$ term) are harvested too |
+| **Pairs a block may use** | a complete rectangle of layer pairs | **everything under the hyperbola** $pq \le n$, including the curved part (the $J$ integral), via an averaging embedding (Kővári–Sós–Turán-type density transfer) |
+| **Layering** | $k$ layers, optimized cutoffs | **12 bands paired in reverse order** + layered tail (the June 6 report, $C_{12} > 3.499$); for the formal proof the tail is expanded into 8 more cascade bands → **uniform 20 bands**, $C_{20} > 3.499$ |
+
+The upgrades are forced, not optional: within the prior ansatz (bipartite blocks on complete rectangles), $\Lambda = 2^{11/4}/3^{3/4} \approx 2.951$ is *provably optimal* — no re-layering or cutoff optimization beats it (Bellman-inequality argument, posted in the thread on 06 Jun 2026). The polarity-graph and hyperbola upgrades strictly enlarge the ansatz; the per-band coefficient becomes $G = \frac{\sqrt2}{\sqrt{P+D}}(P^2 + 2J)$ in place of the rectangular $2d_j\sqrt{2b_j}$, and the optimized band cascade then clears the barrier.
+
+---
+
+## Contribution 1: the construction, in human language
+
+**Baseline + semiprimes.** Keep (almost) all primes up to $n$; add semiprimes $pq \le n$ chosen as the edges of $C_4$-free graphs on prime vertices. A nontrivial product collision among edge semiprimes forces two pairings of the same four prime endpoints — a $C_4$. With pairwise-disjoint band supports, and after removing the (asymptotically negligible) support primes from the baseline, unique factorization makes the union product-Sidon. This *structural theorem* is fully proven in Lean ([`Sidon.lean`](lean/Erdos425/Sidon.lean)), for any number of bands.
+
+**One band.** Scale by $\sqrt n$ and write $X_n = \sqrt n / \log n$. A band pairs a lower prime window $(a\sqrt n, b\sqrt n]$, $0 < a < b \le 1$, with an upper window $(c\sqrt n, d\sqrt n]$, $1 \le c < d$. Set $P = b-a$, $D = d-c$. By PNT each window holds $(2P+o(1))X_n$ resp. $(2D+o(1))X_n$ primes. The allowed pairs are:
+
+- lower–lower: all of them, $(2P^2+o(1))X_n^2$ ordered pairs;
+- lower–upper with $pq\le n$: $(4J+o(1))X_n^2$ ordered pairs, where
 
 ```math
-\pi(n)
-+
-2.95\frac{n^{3/4}}{(\log n)^{3/2}}
-\lt
-F(n)
-\lt
-\pi(n)
-+
-13.1\frac{n^{3/4}}{(\log n)^{3/2}}.
+J(a,b;c,d) = \int_c^d \bigl(\min(b, x^{-1}) - a\bigr)_+\,dx
 ```
 
-The present draft is intended as a proposed improvement of the lower coefficient in that displayed range, from $2.95$ to $3.499-o(1)$. It does not address the displayed upper coefficient $13.1$.
+is the area under the hyperbola $xy \le 1$ inside the window rectangle.
 
-## Contribution 1: Mathematical Framework
-This section explains the proposed mathematical framework.
-
-### Overview
-Here is the overview of the proposed mathematical framework construction.
-
-Keep the usual baseline set of all primes up to $n$. The extra elements are selected semiprimes $pq$, where $p$ and $q$ are primes and $pq\le n$. These semiprimes cannot be added arbitrarily: they must be chosen so that the product-Sidon condition is still preserved.
-
-The construction enforces this by choosing the semiprimes as edges of a $C_4$-free graph on prime vertices. The lower-side primes $p\le\sqrt n$ are split into 12 size bands. For each lower-side band, we choose a matching upper-side band of primes $q>\sqrt n$ for which many products $pq$ remain below $n$. Inside each pair of bands, a projective-plane polarity graph selects many allowed semiprime edges without creating a $C_4$. The sum of the 12 band contributions, plus a small terminal layered tail, gives the lower-bound coefficient.
-
-Equivalently, the semiprime part is reduced to building a large $C_4$-free graph inside the allowed region $pq\le n$; the absence of $C_4$ is what prevents nontrivial product collisions among the chosen semiprimes.
-
-### One Band
-
-All prime sizes below are scaled by $\sqrt n$. One band uses:
-
-- a lower-side prime interval $(a\sqrt n,b\sqrt n]$, with $0\lt a\lt b\le1$;
-- an upper-side prime interval $(c\sqrt n,d\sqrt n]$, with $1\le c\lt d$.
-
-The proposed construction keeps lower-lower edges inside the lower interval, and upper-lower edges only when the product is still at most $n$. It does not use upper-upper edges, since two upper-side primes already have product greater than $n$.
-
-Put
+A polarity graph on the $N \approx 2(P+D)X_n$ window primes is $C_4$-free with $\tfrac12 N^{3/2}$ edges; transferring its density onto the allowed pairs gives the band coefficient
 
 ```math
-X_n=\frac{\sqrt n}{\log n}.
+G(a,b;c,d) = \frac{\sqrt2}{\sqrt{P+D}}\bigl(P^2 + 2J(a,b;c,d)\bigr)
 ```
 
-Define the scaled widths
+in units of $n^{3/4}/(\log n)^{3/2}$.
+
+**Twenty bands.** The certified construction uses 20 disjoint bands paired in reverse order: the 12 main bands of the original table (`records/`), plus 8 explicit cascade bands replacing the earlier "layered tail" term (cutoffs $t_\ell = 1/N_\ell$ with integers $N_\ell$, so $d\cdot b = 1$ holds *exactly* and the logarithmic term of $J$ vanishes — chosen precisely to make the Lean certificate clean). The total
 
 ```math
-P=b-a,
-\qquad
-D=d-c
+C_{20} = \sum_{i=0}^{19} G_i = 3.4990126\ldots > 3.499
 ```
 
-By the prime number theorem, the lower and upper intervals contain
+is a Lean theorem about real-number expressions in `Real.log` / `Real.sqrt` ([`CoefficientExt.lean`](lean/Erdos425/CoefficientExt.lean)), with witnesses pre-verified in exact rational arithmetic ([`exp/06_extended_certificate.py`](exp/06_extended_certificate.py)). The original 12-band value $C_{12} = 3.4990177\ldots > 3.499$ is also a Lean theorem ([`Coefficient.lean`](lean/Erdos425/Coefficient.lean)).
 
-```math
-(2P+o(1))X_n,
-\qquad
-(2D+o(1))X_n
-```
+---
 
-primes.
+## Contribution 2: what exactly is machine-checked
 
-### Upper-Lower Candidate Area $J$
+All of the following are Lean theorems depending only on `[propext, Classical.choice, Quot.sound]` (no project axioms, no `sorry`; ~5,350 lines):
 
-Let $J(a,b;c,d)$ denote the scaled area of the upper-lower candidate region: the pairs of scales $(x,y)$ with $c\lt x\le d$, $a\lt y\le b$, and $(x\sqrt n)(y\sqrt n)\le n$. This area determines the leading number of eligible upper-lower prime pairs.
+| Step | Theorem (file) |
+|---|---|
+| Structural theorem: disjoint $C_4$-free bands + safe baseline ⟹ product-Sidon | `productSidon_carrier` ([Sidon.lean](lean/Erdos425/Sidon.lean)) |
+| $F(n) \ge \pi(n)$, unconditional; baseline accounting proven | `erdosF_ge_primeCounting` ([Asymptotic.lean](lean/Erdos425/Asymptotic.lean)) |
+| Polarity graph $ER_q$: $C_4$-free, $q^2+q+1$ vertices, $\ge q(q^2+q+1)$ ordered edges, unconditional | `Polarity.exists_dense_c4free` ([PolarityGraph.lean](lean/Erdos425/PolarityGraph.lean)) |
+| KST density transfer onto hyperbola-restricted pairs (double counting, no probability) | `exists_band_of_graph` ([Embedding.lean](lean/Erdos425/Embedding.lean)) |
+| Gluing bands; edge-product disjointness via unique factorization | `analyticBridge_of_pieceBridge` ([Gluing.lean](lean/Erdos425/Gluing.lean)) |
+| 20-band data: windows, separation, $\sum g_i = C_{20}$ | [Bands.lean](lean/Erdos425/Bands.lean) (generated by [exp/07](exp/07_bands.py)) |
+| $C_{12} > 3.499$ and $C_{20} > 3.499$ as real-number theorems | [Coefficient.lean](lean/Erdos425/Coefficient.lean), [CoefficientExt.lean](lean/Erdos425/CoefficientExt.lean) |
+| All ε / eventually / floor–ceiling arithmetic | `band_piece_eventually` ([Pieces.lean](lean/Erdos425/Pieces.lean)) |
+| Window prime counts and short-interval primes **derived from PNT** | `windowPrimeCount_of_PNT`, `shortIntervalPrimes_of_PNT` ([PNT.lean](lean/Erdos425/PNT.lean)) |
+| Hyperbola pair counts **derived from PNT** (Riemann lower sums of $1/x$ vs $\log$ by telescoping, explicit error absorbed) | `windowPairCount_of_PNT` ([PNTPairs.lean](lean/Erdos425/PNTPairs.lean)) |
+| **Final theorem** | `erdosF_lower_3499_PNT` ([PNTPairs.lean](lean/Erdos425/PNTPairs.lean)) |
 
-Write an upper-side prime as $r=x\sqrt n$, with $c\lt x\le d$, and a lower-side prime as $q=y\sqrt n$, with $a\lt y\le b$. Then
+A fully explicit finite instance (two $PG(2,3)$ polarity bands on actual primes, kernel-checked by `decide`) is in [Instance.lean](lean/Erdos425/Instance.lean).
 
-```math
-rq\le n
-\quad\Longleftrightarrow\quad
-xy\le1
-\quad\Longleftrightarrow\quad
-y\le x^{-1}.
-```
+See [lean/README.md](lean/README.md) for the complete theorem table.
 
-For this fixed upper scale $x$, the lower scale $y$ must satisfy both conditions
+## Verify in the browser (no installation)
 
-```math
-a\lt y\le b,
-\qquad
-y\le x^{-1}.
-```
+[`lean4web/erdos425.lean`](lean4web/erdos425.lean) is the entire project concatenated into **one self-contained file** that can be pasted directly into the Lean web editor at [live.lean-lang.org](https://live.lean-lang.org) (or [opened with one click](https://live.lean-lang.org/#url=https%3A%2F%2Fraw.githubusercontent.com%2FKitaKen1%2Ferdos-425-lower-bound-3499-attempt%2Fmain%2Flean4web%2Ferdos425.lean) via the editor's `#url=` parameter). It ends with `#print axioms` for all key theorems, so the audit appears right in the browser. See [lean4web/README.md](lean4web/README.md).
 
-So the allowed lower interval is
-
-```math
-a\lt y\le \min(b,x^{-1}).
-```
-
-If $\min(b,x^{-1})$ is larger than $a$, this interval has width $\min(b,x^{-1})-a$. If it is at most $a$, there is no allowed lower-side choice. Both cases are written compactly as
-
-```math
-(\min(b,x^{-1})-a)_+.
-```
-
-Integrating this width over the upper interval gives
-
-```math
-J(a,b;c,d)
-=
-\int_c^d(\min(b,x^{-1})-a)_+\,dx.
-```
-
-### The One-Band Coefficient $G$
-
-Now compute the one-band coefficient $G(a,b;c,d)$, meaning the leading contribution of this band to the coefficient of $n^{3/4}/(\log n)^{3/2}$.
-
-The number of lower-lower candidate pairs is
-
-```math
-(2P^2+o(1))X_n^2.
-```
-
-The number of eligible upper-lower candidate pairs is
-
-```math
-(4J(a,b;c,d)+o(1))X_n^2.
-```
-
-Thus the total candidate-pair count is
-
-```math
-(2P^2+4J(a,b;c,d)+o(1))X_n^2.
-```
-
-A projective-plane polarity graph on about $2(P+D)X_n$ vertices is $C_4$-free and has edge density about
-
-```math
-\frac{1}{\sqrt{2(P+D)X_n}}.
-```
-
-Multiplying the candidate-pair count by this density gives the one-band coefficient
-
-```math
-G(a,b;c,d)
-=
-\frac{\sqrt2}{\sqrt{P+D}}
-\left(P^2+2J(a,b;c,d)\right).
-```
-
-### Twelve Bands
-
-The full construction uses 12 disjoint bands, paired in reverse order, plus a terminal layered tail. If the lower-side cutoffs are
-
-```math
-a_0\lt a_1\lt\cdots\lt a_{12}=1
-```
-
-and the upper-side cutoffs are
-
-```math
-1=B_0\lt B_1\lt\cdots\lt B_{12},
-```
-
-then band $j$ pairs
-
-```math
-(a_j\sqrt n,a_{j+1}\sqrt n]
-```
-
-with
-
-```math
-(B_{11-j}\sqrt n,B_{12-j}\sqrt n].
-```
-
-The remaining low-prime prefix and upper-prime tail contribute the terminal layered term. Thus the advertised coefficient for the whole construction is
-
-```math
-C_{12}
-=
-2\sqrt2\sqrt{a_0(2-a_0B_{12})}
-+
-\sum_{j=0}^{11}G(a_j,a_{j+1};B_{11-j},B_{12-j}).
-```
-
-The prime supports of the pieces are disjoint, so the $C_4$-free graph argument and unique factorization keep the union product-Sidon.
-
-## Contribution 2: Numerical Certificate
-
-### Certificate Table
-
-The interval certificate uses the following band contributions. Each listed interval is scaled by $\sqrt n$.
-
-| piece | lower-side interval $(a,b]$ | upper-side interval $(c,d]$ | $J$ | contribution |
-|---|---:|---:|---:|---:|
-| layered tail | - | - | - | $0.000541$ |
-| band 0 | $(2.198\cdot10^{-8},1.183\cdot10^{-7}]$ | $(3076000,15190000]$ | $0.955949$ | $0.000777$ |
-| band 1 | $(1.183\cdot10^{-7},5.521\cdot10^{-7}]$ | $(689800,3076000]$ | $0.866478$ | $0.001587$ |
-| band 2 | $(5.521\cdot10^{-7},2.395\cdot10^{-6}]$ | $(162600,689800]$ | $0.821536$ | $0.003200$ |
-| band 3 | $(2.395\cdot10^{-6},1.002\cdot10^{-5}]$ | $(39290,162600]$ | $0.799108$ | $0.006437$ |
-| band 4 | $(1.002\cdot10^{-5},4.120\cdot10^{-5}]$ | $(9609,39290]$ | $0.788359$ | $0.012943$ |
-| band 5 | $(4.120\cdot10^{-5},1.679\cdot10^{-4}]$ | $(2365,9609]$ | $0.782777$ | $0.026013$ |
-| band 6 | $(1.679\cdot10^{-4},6.811\cdot10^{-4}]$ | $(583.6,2365]$ | $0.780145$ | $0.052280$ |
-| band 7 | $(6.811\cdot10^{-4},2.757\cdot10^{-3}]$ | $(144.3,583.6]$ | $0.778561$ | $0.105065$ |
-| band 8 | $(2.757\cdot10^{-3},1.115\cdot10^{-2}]$ | $(35.69,144.3]$ | $0.778197$ | $0.211204$ |
-| band 9 | $(1.115\cdot10^{-2},4.509\cdot10^{-2}]$ | $(8.838,35.69]$ | $0.777871$ | $0.424630$ |
-| band 10 | $(4.509\cdot10^{-2},1.837\cdot10^{-1}]$ | $(2.221,8.838]$ | $0.778251$ | $0.857354$ |
-| band 11 | $(1.837\cdot10^{-1},1]$ | $(1,2.221]$ | $0.573660$ | $1.796986$ |
-
-### One Row Check
-
-For the last row, the lower-side interval is
-
-```math
-(0.1837\sqrt n,\sqrt n]
-```
-
-and the upper-side interval is
-
-```math
-(\sqrt n,2.221\sqrt n].
-```
-
-Here $P=0.8163$, $D=1.221$, and
-
-```math
-J
-=
-\int_1^{2.221}(x^{-1}-0.1837)\,dx
-=
-0.573659844912\ldots.
-```
-
-The one-band coefficient is
-
-```math
-G
-=
-\frac{\sqrt2}{\sqrt{2.0373}}
-\left(0.8163^2+2\cdot0.573659844912\ldots\right)
-=
-1.796985895197\ldots.
-```
-
-### Total
-
-The total coefficient $C_{12}$ is obtained by adding the contribution column: the layered-tail contribution plus the 12 band contributions.
-
-Using the rounded display values in the table, this is approximately
-
-```math
-C_{12}
-\approx
-0.000541
-+0.000777
-+0.001587
-+\cdots
-+0.857354
-+1.796986.
-```
-
-The actual certificate uses interval arithmetic with more digits for every row. Summing those interval lower endpoints gives
-
-```math
-C_{12}
->
-3.49901778803539870460
->
-3.499.
-```
-
-The safe advertised statement is therefore $c\lt3.499$, or equivalently $(3.499-o(1))$, not endpoint attainment.
-
-## Code explanation
-
-The numerical checker is
-
-```text
-records/425_v23_interval_check.py
-```
-
-It recomputes the 12-band certificate using `mpmath` interval arithmetic at 80 decimal digits. The script is a numerical interval certificate, not a Lean proof.
-
-### Inputs
-
-The script hard-codes the 12 bands as rows
-
-```python
-(name, a, b, c, d, case)
-```
-
-where $(a,b]$ is the lower-side interval and $(c,d]$ is the upper-side interval, both scaled by $\sqrt n$. The final field `case` tells the script which closed-form formula to use for the integral $J(a,b;c,d)$.
-
-### One-Band Computation
-
-For each band, the function `G_band(a,b,c,d,case)` computes
-
-```math
-P=b-a,
-\qquad
-D=d-c,
-```
-
-then computes the interval value of
-
-```math
-J(a,b;c,d)=\int_c^d(\min(b,x^{-1})-a)_+\,dx.
-```
-
-There are two cases:
-
-- `mid`: the point $1/b$ lies inside the upper interval, so the integral is split at $1/b$;
-- `top`: the whole upper interval lies above $1/b$, so the formula is just the logarithmic part.
-
-After $J$ is computed, the script evaluates
-
-```math
-G(a,b;c,d)
-=
-\frac{\sqrt2}{\sqrt{P+D}}
-\left(P^2+2J(a,b;c,d)\right).
-```
-
-### Tail And Total
-
-Before summing the 12 bands, the script adds the terminal layered-tail term
-
-```math
-2\sqrt2\sqrt{a_0(2-a_0B_{12})}.
-```
-
-It then sums the tail and all 12 interval-valued band contributions. The final interval printed by the script is the certified interval for $C_{12}$.
-
-### Outputs
-
-When run, the script prints the total interval and writes two generated files:
-
-```text
-425_v23_interval_certificate_iv.csv
-425_v23_interval_certificate_iv.json
-```
-
-The committed `records/425_v23_interval_certificate_clean.csv` and `records/425_v23_interval_certificate_clean.json` contain the cleaned certificate data used in the README table.
-
-## How to Check the Certificate
-
-The certificate can be checked by rerunning the interval-arithmetic script.
-
-First install `mpmath` if it is not already available:
+## Build and verify locally
 
 ```bash
-python3 -m pip install mpmath
+cd lean
+lake build          # Lean 4.30.0, mathlib v4.30.0 (first build downloads mathlib cache)
 ```
 
-Then run the checker from the `records` directory:
+Axiom audit:
+
+```lean
+import Erdos425
+#print axioms Erdos425.erdosF_lower_3499_PNT
+-- 'Erdos425.erdosF_lower_3499_PNT' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+The numerical certificates can be reproduced independently of Lean:
 
 ```bash
-cd records
-python3 425_v23_interval_check.py
+python3 exp/01_interval_c12.py        # exact rational interval arithmetic for C12 (no mpmath needed)
+python3 exp/06_extended_certificate.py  # generates the 20-band Lean certificate
 ```
 
-The script should print a total interval whose lower endpoint is greater than $3.499$. It also writes regenerated files
+## Repository layout
 
-```text
-425_v23_interval_certificate_iv.csv
-425_v23_interval_certificate_iv.json
-```
+| Path | Contents |
+|---|---|
+| `lean/` | The Lean 4 project (12 files). `Coefficient.lean`, `CoefficientExt.lean`, `Bands.lean` are auto-generated by the scripts in `exp/`. |
+| `exp/` | Pure-Python experiments and certificate generators (exact rational arithmetic; `01` re-derives $C_{12}$ to 24 digits, `02` brute-force sanity checks of the structural theorem, `05`–`07` the tail-elimination and 20-band machinery). |
+| `records/` | The original (June 2026) 12-band `mpmath` interval certificate and checker, kept for reference. Superseded by the Lean theorems `C12_gt_3499` / `C20_gt_3499`, which do not rely on floating point or `mpmath`. |
 
-Those regenerated files can be compared with the committed cleaned certificate files:
+## History
 
-```text
-425_v23_interval_certificate_clean.csv
-425_v23_interval_certificate_clean.json
-```
+- **06 Jun 2026 (v1 of this repository).** An attempt report: prose construction + `mpmath` interval certificate for $C_{12} > 3.499$, posted to the discussion thread. The thread reasonably asked for more than prose.
+- **10 Jun 2026 (current version).** Full Lean formalization. In the course of formalizing, an earlier internal proof route (a "code-range table" argument) was found by Lean to be irreparably flawed and was discarded; the present proof of the structural theorem is a from-scratch reproof whose collision analysis goes through unique factorization of prime multisets, and the formal statement is conditional on nothing but PNT. The flaw is mentioned here deliberately: finding it is what the formalization was for.
 
-The essential check is not exact byte-for-byte equality of filenames or formatting, but that the recomputed total interval still certifies
+## Roadmap
 
-```math
-C_{12}>3.499.
-```
+- Replacing the `PrimeNumberTheorem` hypothesis by the formalized PNT of the [PrimeNumberTheoremAnd](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd) project would make the result unconditional; only the statement forms need bridging.
+- A fully unconditional (but weaker-constant) variant via Bertrand's postulate should be possible with the same infrastructure; we have not carried it out.
 
-## Files
-- `records/425_v23_interval_certificate_clean.csv`  
-  Interval-arithmetic certificate for the 12-band numerical value.
+## AI usage disclosure
 
-- `records/425_v23_interval_certificate_clean.json`  
-  JSON version of the interval certificate.
-
-- `records/425_v23_interval_check.py`  
-  Script used to recompute the interval certificate. It requires `mpmath`.
-
-## AI Usage Disclosure
-
-The solution and code were developed with assistance from Codex 5.5 using xhigh reasoning and ChatGPT 5.5 Pro.
+The Lean formalization, experiments, and this writeup were prepared with assistance from Claude (Fable 5, Anthropic). The original June 6 numerical certificate and draft were prepared with assistance from Codex 5.5 and ChatGPT 5.5 Pro. All Lean proofs are kernel-checked; the axiom audit above is the ground truth.
 
 ## References
 
-[Reference 1] Erdos Problems forum, thread 425: https://www.erdosproblems.com/forum/thread/425
-
-[Reference 2] Woett, 17:01 on 17 May 2026, in the same thread: https://www.erdosproblems.com/forum/thread/425
-
-## Appendix: How The Bands Were Chosen
-
-The checker does not discover the bands. It only verifies a fixed table of cutoffs.
-
-The table was obtained in a separate numerical search over the cutoff functional
-
-```math
-C_m
-=
-2\sqrt2\sqrt{a_0(2-a_0B_m)}
-+
-\sum_{j=0}^{m-1}G(a_j,a_{j+1};B_{m-1-j},B_{m-j}).
-```
-
-The search started from a clean geometric cascade, roughly with common ratio $4$, which already gives a value near $3.4989$. Then the individual cutoffs were allowed to move in a floating-point optimization of $C_m$.
-
-For numerical stability, the exploratory optimizer used the reparameterization
-
-```math
-z_j=a_jB_{m-j},
-```
-
-with positive logarithmic variables controlling the ratios
-
-```math
-z_{j+1}/z_j
-\qquad\text{and}\qquad
-a_{j+1}/a_j.
-```
-
-This keeps the cutoff inequalities in the right order during the search. After the optimizer found a 12-band candidate slightly above $3.499$, the cutoffs were rounded to the table in this repository. The interval checker then certifies the rounded table directly.
-
-Thus the optimizer is only a way to find the candidate bands. The proof claim depends on the fixed rounded table and the interval certificate, not on trusting the optimizer.
+- Erdős Problems, problem 425 and discussion thread: https://www.erdosproblems.com/forum/thread/425 (Woett's formalized $2.95$ lower bound and layered construction; vilc's projective-plane sketch and formalized $13.1$ upper bound; the $\Lambda$-sharpness post).
+- P. Erdős, *On sequences of integers no one of which divides the product of two others and on some related problems*, 1938 (the original $\pi(n) + c\,n^{3/4}(\log n)^{-3/2}$ lower bound).
+- T. Kővári, V. Sós, P. Turán, *On a problem of K. Zarankiewicz*, 1954 ($C_4$-free edge bound).
+- W. G. Brown / P. Erdős, A. Rényi, V. Sós (1966): polarity graphs of $PG(2,q)$ meeting the KST bound.
